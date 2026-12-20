@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DVDForge.Core/DVDForge.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/DVDForge.App/">
+    <Project Path="src/DVDForge.App/DVDForge.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DVDForge.Tests/DVDForge.Tests.csproj" />
+  </Folder>
+</Solution>

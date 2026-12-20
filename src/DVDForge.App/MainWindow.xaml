@@ -1,0 +1,246 @@
+<Window x:Class="DVDForge.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DVDForge" Width="1180" Height="780" MinWidth="980" MinHeight="660"
+        Background="{StaticResource Navy}" Icon="pack://application:,,,/Assets/icon.png"
+        WindowStartupLocation="CenterScreen" AllowDrop="True"
+        DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
+    <Grid x:Name="Root">
+        <Grid Margin="24,18,24,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <DockPanel Margin="0,0,0,16">
+                <Image Source="pack://application:,,,/Assets/icon.png" Width="44" Height="44" DockPanel.Dock="Left"/>
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center" DockPanel.Dock="Left">
+                    <TextBlock Style="{StaticResource H1}" Text="DVDForge"/>
+                    <TextBlock Style="{StaticResource Small}" Text="Any videos in, a DVD with a menu out. Plays in any home DVD player."/>
+                </StackPanel>
+                <Button x:Name="AboutButton" Style="{StaticResource Btn}" Content="About" DockPanel.Dock="Right"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnAbout"/>
+            </DockPanel>
+
+            <!-- Missing tools -->
+            <Border x:Name="ToolsWarning" Grid.Row="1" Visibility="Collapsed" Background="#3A1E3A" BorderBrush="{StaticResource Coral}"
+                    BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,14">
+                <TextBlock x:Name="ToolsWarningText" TextWrapping="Wrap"/>
+            </Border>
+
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="400"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Videos -->
+                <Border Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="0,0,0,12">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource H2}" Margin="0" Text="Videos"/>
+                                <TextBlock x:Name="ListSummary" Style="{StaticResource Small}" Text="They play in this order. Click a name to change it."/>
+                            </StackPanel>
+                            <Button x:Name="AddButton" Style="{StaticResource Btn}" Content="＋  Add videos" DockPanel.Dock="Right"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnAdd"/>
+                        </DockPanel>
+
+                        <!-- empty: a big drop target -->
+                        <Border x:Name="EmptyState" Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="2" CornerRadius="14"
+                                Background="#171A46" Cursor="Hand" MouseLeftButtonUp="OnEmptyClick">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="🎬" FontSize="54" HorizontalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,10,0,4" Text="Drop videos here"/>
+                                <TextBlock Style="{StaticResource Small}" HorizontalAlignment="Center" TextAlignment="Center"
+                                           Text="MP4, MKV, AVI, MOV, WMV, phone videos — any kind.&#x0a;Or click to pick them."/>
+                            </StackPanel>
+                        </Border>
+
+                        <ListBox x:Name="List" Grid.Row="1" Visibility="Collapsed" Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                                 KeyDown="OnListKey">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Margin" Value="0,0,4,8"/>
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="b" Background="{StaticResource Panel2}" CornerRadius="12" Padding="10"
+                                                        BorderBrush="Transparent" BorderThickness="2">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Line}"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Sky}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Number}" FontFamily="{StaticResource Display}" FontSize="18"
+                                                   Foreground="{StaticResource Sun}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <Border Grid.Column="1" Width="112" Height="63" CornerRadius="8" Background="{StaticResource Navy}"
+                                                Margin="6,0,12,0" ClipToBounds="True">
+                                            <Image Source="{Binding Thumb}" Stretch="UniformToFill"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" MaxLength="60"
+                                                     Background="Transparent" BorderBrush="Transparent" Padding="4,3"/>
+                                            <TextBlock Text="{Binding Details}" Style="{StaticResource Small}" TextWrapping="NoWrap"
+                                                       TextTrimming="CharacterEllipsis" Margin="6,2,0,0" ToolTip="{Binding Media.Path}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                            <Button Style="{StaticResource IconBtn}" Content="▲" ToolTip="Move up" Click="OnUp"/>
+                                            <Button Style="{StaticResource IconBtn}" Content="▼" ToolTip="Move down" Click="OnDown"/>
+                                            <Button Style="{StaticResource IconBtn}" Content="✕" ToolTip="Take off the disc" Click="OnRemove"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Border x:Name="Probing" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                Background="{StaticResource Navy}" CornerRadius="10" Padding="14,8" Margin="0,0,0,8">
+                            <TextBlock x:Name="ProbingText" Text="Reading videos…"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Disc -->
+                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource H2}" Text="Disc"/>
+                                <TextBlock Style="{StaticResource Label}" Text="TITLE ON THE MENU"/>
+                                <TextBox x:Name="DiscTitle" Text="My DVD" MaxLength="40" TextChanged="OnTitleChanged"/>
+
+                                <TextBlock Style="{StaticResource Label}" Text="BLANK DISC" Margin="0,14,0,6"/>
+                                <UniformGrid Columns="2">
+                                    <RadioButton x:Name="Single" Style="{StaticResource Choice}" GroupName="size" IsChecked="True" Margin="0,0,5,0" Checked="OnSize">
+                                        <StackPanel>
+                                            <TextBlock Text="Single layer" FontWeight="SemiBold"/>
+                                            <TextBlock Style="{StaticResource Small}" Text="DVD-R / DVD+R · 4.7 GB"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="Dual" Style="{StaticResource Choice}" GroupName="size" Margin="5,0,0,0" Checked="OnSize">
+                                        <StackPanel>
+                                            <TextBlock Text="Dual layer" FontWeight="SemiBold"/>
+                                            <TextBlock Style="{StaticResource Small}" Text="DVD+R DL · 8.5 GB"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                </UniformGrid>
+
+                                <DockPanel Margin="0,16,0,6">
+                                    <TextBlock x:Name="QualityText" DockPanel.Dock="Right" FontWeight="SemiBold" Foreground="{StaticResource Mint}"/>
+                                    <TextBlock x:Name="FillText" Style="{StaticResource Small}" Text="Add videos to see how they fit"/>
+                                </DockPanel>
+                                <Grid Height="14">
+                                    <Border Background="{StaticResource Navy}" CornerRadius="7"/>
+                                    <Border x:Name="FillBar" Background="{StaticResource Mint}" CornerRadius="7" HorizontalAlignment="Left" Width="0"/>
+                                </Grid>
+                                <TextBlock x:Name="QualityHint" Style="{StaticResource Small}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="PageArrows" Visibility="Collapsed">
+                                        <Button Style="{StaticResource IconBtn}" Content="◀" Click="OnPrevPage"/>
+                                        <TextBlock x:Name="PageText" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="4,0"/>
+                                        <Button Style="{StaticResource IconBtn}" Content="▶" Click="OnNextPage"/>
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource H2}" Margin="0" Text="Menu"/>
+                                </DockPanel>
+                                <Border CornerRadius="10" ClipToBounds="True" Background="{StaticResource Navy}">
+                                    <Grid>
+                                        <!-- 16:9: the 720×480 menu is shown stretched to its true shape -->
+                                        <Viewbox Stretch="Uniform">
+                                            <Grid Width="364" Height="204.75">
+                                                <Image x:Name="Preview" Stretch="Fill"/>
+                                                <TextBlock x:Name="PreviewEmpty" Style="{StaticResource Small}" Text="The menu shows up here"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Viewbox>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0"
+                                           Text="Play all, then a button for each video, six to a page. Chapters every 5 minutes."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource H2}" Text="Make it"/>
+                                <TextBlock Style="{StaticResource Label}" Text="BURNER"/>
+                                <DockPanel>
+                                    <Button Style="{StaticResource IconBtn}" Content="⟳" FontSize="16" ToolTip="Look again" DockPanel.Dock="Right"
+                                            Margin="6,0,0,0" Click="OnRefreshDrives"/>
+                                    <ComboBox x:Name="Drives" SelectionChanged="OnDriveChanged"/>
+                                </DockPanel>
+                                <TextBlock x:Name="DriveStatus" Style="{StaticResource Small}" Margin="0,6,0,0" Text="Looking for DVD burners…"/>
+                                <Button x:Name="BurnButton" Style="{StaticResource MainBtn}" Content="🔥  Burn DVD" Margin="0,14,0,0" Click="OnBurn"/>
+                                <UniformGrid Columns="2" Margin="0,8,0,0">
+                                    <Button x:Name="IsoButton" Style="{StaticResource Btn}" Content="Save as ISO" Margin="0,0,4,0" Click="OnSaveIso"
+                                            ToolTip="A disc image you can burn later, or play in VLC"/>
+                                    <Button x:Name="FolderButton" Style="{StaticResource Btn}" Content="Save VIDEO_TS" Margin="4,0,0,0" Click="OnSaveFolder"
+                                            ToolTip="The DVD's files, for a USB stick or another burning program"/>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- Drop highlight -->
+        <Border x:Name="DropOverlay" Visibility="Collapsed" Background="#CC14163A" BorderBrush="{StaticResource Sky}" BorderThickness="4"
+                CornerRadius="18" Margin="10" IsHitTestVisible="False">
+            <TextBlock Style="{StaticResource H1}" Text="Drop to add" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- Working -->
+        <Grid x:Name="Busy" Visibility="Collapsed" Background="#E614163A">
+            <Border Style="{StaticResource Card}" Width="560" VerticalAlignment="Center" Padding="28">
+                <StackPanel>
+                    <TextBlock x:Name="BusyTitle" Style="{StaticResource H1}" Text="Making your DVD"/>
+                    <TextBlock x:Name="BusyStep" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,2"/>
+                    <TextBlock x:Name="BusyDetail" Style="{StaticResource Small}"/>
+                    <ProgressBar x:Name="BusyBar" Maximum="1" Margin="0,16,0,6"/>
+                    <DockPanel>
+                        <TextBlock x:Name="BusyPercent" Style="{StaticResource Small}" DockPanel.Dock="Left"/>
+                        <TextBlock x:Name="BusyEta" Style="{StaticResource Small}" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Small}" Margin="0,14,0,0"
+                               Text="Converting takes a while — roughly as long as the videos play, faster on quick PCs. You can keep using your PC."/>
+                    <Button x:Name="CancelButton" Style="{StaticResource Btn}" Content="Stop" HorizontalAlignment="Right" Margin="0,16,0,0"
+                            Click="OnCancel"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
