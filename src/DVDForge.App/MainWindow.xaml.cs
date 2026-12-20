@@ -248,17 +248,17 @@ public partial class MainWindow : Window
             QualityText.Foreground = brush;
             FillBar.Width = Math.Max(14, track * Math.Min(1, plan.FillFraction));
             FillText.Text = $"{Planner.Length(plan.TotalLength)} of video · about {plan.EstimatedBytes / 1e9:0.0} of {plan.CapacityBytes / 1e9:0.0} GB";
-            QualityText.Text = plan.Quality switch
+            QualityText.Text = Planner.Describe(plan.Quality);
+            string hint = plan.Quality switch
             {
-                Quality.TooLong => "Too long",
-                Quality.Low => "Low quality",
-                Quality.Okay => "Okay quality",
-                Quality.Good => "Good quality",
-                Quality.VeryGood => "Very good quality",
-                _ => "Best quality",
+                Quality.Excellent => "As good as DVD gets.",
+                Quality.VeryGood => "Hard to tell from the original on a TV.",
+                Quality.Good => "Looks good on a TV.",
+                Quality.Okay => "Fine for cartoons; fast action may look a little soft.",
+                Quality.Low => "Fast scenes will look blocky. Fewer videos per disc would look better.",
+                _ => "Take some videos off to fit.",
             };
-            string hint = Planner.Describe(plan.Quality);
-            if (Size == DiscSize.SingleLayer && plan.Quality is Quality.TooLong or Quality.Low)
+            if (Size == DiscSize.SingleLayer && plan.Quality is Quality.TooLong or Quality.Low or Quality.Okay)
             {
                 var dual = Planner.Plan(items.Select(i => i.Media).ToList(), DiscSize.DualLayer);
                 if (dual.Fits) hint += $" A dual-layer disc would give {QualityWords(dual.Quality)}.";

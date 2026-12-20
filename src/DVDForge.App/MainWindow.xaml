@@ -5,7 +5,7 @@
         Background="{StaticResource Navy}" Icon="pack://application:,,,/Assets/icon.png"
         WindowStartupLocation="CenterScreen" AllowDrop="True"
         DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
-    <Grid x:Name="Root">
+    <Grid x:Name="Root" Background="{StaticResource Navy}">
         <Grid Margin="24,18,24,24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -168,6 +168,25 @@
 
                         <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                             <StackPanel>
+                                <TextBlock Style="{StaticResource H2}" Text="Make it"/>
+                                <TextBlock Style="{StaticResource Label}" Text="BURNER"/>
+                                <DockPanel>
+                                    <Button Style="{StaticResource IconBtn}" Content="⟳" FontSize="16" ToolTip="Look again" DockPanel.Dock="Right"
+                                            Margin="6,0,0,0" Click="OnRefreshDrives"/>
+                                    <ComboBox x:Name="Drives" SelectionChanged="OnDriveChanged"/>
+                                </DockPanel>
+                                <TextBlock x:Name="DriveStatus" Style="{StaticResource Small}" Margin="0,6,0,0" Text="Looking for DVD burners…"/>
+                                <Button x:Name="BurnButton" Style="{StaticResource MainBtn}" Content="🔥  Burn DVD" Margin="0,14,0,0" Click="OnBurn"/>
+                                <UniformGrid Columns="2" Margin="0,8,0,0">
+                                    <Button x:Name="IsoButton" Style="{StaticResource Btn}" Content="Save as ISO" Margin="0,0,4,0" Click="OnSaveIso"
+                                            ToolTip="A disc image you can burn later, or play in VLC"/>
+                                    <Button x:Name="FolderButton" Style="{StaticResource Btn}" Content="Save VIDEO_TS" Margin="4,0,0,0" Click="OnSaveFolder"
+                                            ToolTip="The DVD's files, for a USB stick or another burning program"/>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="PageArrows" Visibility="Collapsed">
                                         <Button Style="{StaticResource IconBtn}" Content="◀" Click="OnPrevPage"/>
@@ -193,25 +212,6 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource H2}" Text="Make it"/>
-                                <TextBlock Style="{StaticResource Label}" Text="BURNER"/>
-                                <DockPanel>
-                                    <Button Style="{StaticResource IconBtn}" Content="⟳" FontSize="16" ToolTip="Look again" DockPanel.Dock="Right"
-                                            Margin="6,0,0,0" Click="OnRefreshDrives"/>
-                                    <ComboBox x:Name="Drives" SelectionChanged="OnDriveChanged"/>
-                                </DockPanel>
-                                <TextBlock x:Name="DriveStatus" Style="{StaticResource Small}" Margin="0,6,0,0" Text="Looking for DVD burners…"/>
-                                <Button x:Name="BurnButton" Style="{StaticResource MainBtn}" Content="🔥  Burn DVD" Margin="0,14,0,0" Click="OnBurn"/>
-                                <UniformGrid Columns="2" Margin="0,8,0,0">
-                                    <Button x:Name="IsoButton" Style="{StaticResource Btn}" Content="Save as ISO" Margin="0,0,4,0" Click="OnSaveIso"
-                                            ToolTip="A disc image you can burn later, or play in VLC"/>
-                                    <Button x:Name="FolderButton" Style="{StaticResource Btn}" Content="Save VIDEO_TS" Margin="4,0,0,0" Click="OnSaveFolder"
-                                            ToolTip="The DVD's files, for a USB stick or another burning program"/>
-                                </UniformGrid>
-                            </StackPanel>
-                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
