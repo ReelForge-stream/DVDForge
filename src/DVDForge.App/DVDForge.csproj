@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>DVDForge</AssemblyName>
+    <RootNamespace>DVDForge.App</RootNamespace>
+    <ApplicationIcon>Assets\DVDForge.ico</ApplicationIcon>
+    <Product>DVDForge</Product>
+    <Version>1.0.0</Version>
+    <Company>ReelForge</Company>
+    <Description>Turn any videos into a DVD with a menu.</Description>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DVDForge.Core\DVDForge.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\icon.png" />
+    <Resource Include="Fonts\*.ttf" />
+    <!-- ffmpeg, ffprobe, dvdauthor and spumux go in tools\ beside the app (the installer and CI put them there) -->
+    <None Include="tools\**" CopyToOutputDirectory="PreserveNewest" Condition="Exists('tools')" />
+  </ItemGroup>
+
+</Project>

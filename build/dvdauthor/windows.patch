@@ -1,0 +1,154 @@
+diff --git a/configure.ac b/configure.ac
+index f4b270f..53f586d 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -97,7 +97,7 @@ if test -n "$FREETYPECONFIG"; then
+     AC_SUBST(FREETYPE_CPPFLAGS)
+     AC_SUBST(FREETYPE_LIBS)
+ else
+-    AC_MSG_ERROR([freetype not found])
++    AC_MSG_WARN([freetype not found: spumux will not render text subtitles])
+ fi
+ 
+ 
+@@ -135,10 +135,11 @@ dnl AM_LANGINFO_CODESET
+ 
+ AM_ICONV
+ 
+-ifdef([AM_PATH_XML2],
+-    [AM_PATH_XML2(2.6.0, , AC_MSG_ERROR([You must have libxml2 >= 2.6.0 installed]))],
+-    [errprint([You must have libxml2 (>= 2.6.0) installed
+-])m4_exit(1)AC_MSG_ERROR([You must have libxml2 (>= 2.6.0) installed])])
++PKG_CHECK_MODULES([XML2], [libxml-2.0 >= 2.6.0])
++XML_CPPFLAGS="$XML2_CFLAGS"
++XML_LIBS="$XML2_LIBS"
++AC_SUBST(XML_CPPFLAGS)
++AC_SUBST(XML_LIBS)
+ 
+ AC_CHECK_DECLS(O_BINARY, , , [ #include <fcntl.h> ] )
+ 
+diff --git a/src/compat.c b/src/compat.c
+index 305fc1d..6d2fe0d 100644
+--- a/src/compat.c
++++ b/src/compat.c
+@@ -9,7 +9,9 @@
+ #include <errno.h>
+ #include <assert.h>
+ #include <locale.h>
++#ifndef _WIN32
+ #include <langinfo.h>
++#endif
+ 
+ /*
+     Useful string stuff
+diff --git a/src/compat.h b/src/compat.h
+index 82117dd..2b56a11 100644
+--- a/src/compat.h
++++ b/src/compat.h
+@@ -214,6 +214,12 @@ char * localize_filename(const char * pathname);
+ 
+ #else
+ #    define localize_filename(pathname) (strdup(pathname))
++#ifdef _WIN32
++/* Windows: no fsync (use _commit) */
++#include <io.h>
++#define fsync(fd) _commit(fd)
++#endif
++
+ #endif
+ 
+ /* values for vfile.ftype */
+diff --git a/src/dvdauthor.c b/src/dvdauthor.c
+index b54fc93..9a92467 100644
+--- a/src/dvdauthor.c
++++ b/src/dvdauthor.c
+@@ -33,6 +33,10 @@
+ #include "dvdauthor.h"
+ #include "da-internal.h"
+ #include "dvdvm.h"
++#ifdef _WIN32
++#include <direct.h>
++#define mkdir(path, mode) _mkdir(path) /* Windows: no permission bits */
++#endif
+ 
+ 
+ 
+diff --git a/src/spuunmux.c b/src/spuunmux.c
+index 7a7059b..9a323a4 100644
+--- a/src/spuunmux.c
++++ b/src/spuunmux.c
+@@ -36,7 +36,11 @@
+ #include <fcntl.h>
+ #include <errno.h>
+ 
++#ifdef _WIN32
++#include <winsock2.h>
++#else
+ #include <netinet/in.h>
++#endif
+ 
+ #include <png.h>
+ #include <zlib.h>
+diff --git a/src/subfont.c b/src/subfont.c
+index d48b087..3ba3c8b 100644
+--- a/src/subfont.c
++++ b/src/subfont.c
+@@ -36,6 +36,9 @@
+  */
+ 
+ #include "config.h"
++#ifdef _WIN32
++#include <windows.h> /* GetModuleFileNameA */
++#endif
+ 
+ 
+ #ifdef HAVE_FREETYPE
+@@ -44,7 +47,11 @@
+ 
+ #include <math.h>
+ 
++#ifdef _WIN32
++#include <winsock2.h>
++#else
+ #include <netinet/in.h>
++#endif
+ 
+ #include "subglobals.h"
+ #include "subfont.h"
+@@ -135,7 +142,6 @@ static char *get_config_path(const char *filename)
+     if ((homedir = getenv("HOME")) == NULL)
+ #if defined(__MINGW32__) || defined(__CYGWIN__) /*hack to get fonts etc. loaded outside of cygwin environment*/
+       {
+-        extern int __stdcall GetModuleFileNameA(void* hModule, char* lpFilename, int nSize);
+         int i, imax = 0;
+         GetModuleFileNameA(NULL, exedir, sizeof exedir);
+         for (i = 0; i<   strlen(exedir); i++)
+diff --git a/src/subgen.c b/src/subgen.c
+index 170f15f..6a76eee 100644
+--- a/src/subgen.c
++++ b/src/subgen.c
+@@ -33,7 +33,11 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ 
++#ifdef _WIN32
++#include <winsock2.h>
++#else
+ #include <netinet/in.h>
++#endif
+ 
+ #include "common.h"
+ #include "conffile.h"
+@@ -848,6 +852,12 @@ static void textsub_statistics()
+ 
+ int main(int argc,char **argv)
+ {
++#ifdef _WIN32
++    /* the menu comes in on stdin and goes out on stdout: both must be binary on Windows */
++    _setmode(_fileno(stdin), _O_BINARY);
++    _setmode(_fileno(stdout), _O_BINARY);
++#endif
++
+     int fdi;
+     unsigned int c, ch, a;
+     unsigned short int b;

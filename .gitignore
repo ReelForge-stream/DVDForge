@@ -1,0 +1,10 @@
+bin/
+obj/
+out/
+publish/
+*.user
+.vs/
+.vscode/
+TestResults/
+src/DVDForge.App/tools/
+*.iso

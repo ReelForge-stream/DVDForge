@@ -1,0 +1,15 @@
+DVDForge bundles these separate programs, in the "tools" folder. Each is free software under the GNU General
+Public License (GPL); their licences are in this folder.
+
+FFmpeg (ffmpeg.exe, ffprobe.exe) — converts the videos.
+  Build: BtbN/FFmpeg-Builds, win64 GPL build.
+  Source: https://ffmpeg.org/download.html  ·  build scripts: https://github.com/BtbN/FFmpeg-Builds
+  Licence: ffmpeg-LICENSE.txt (GPL version 3)
+
+dvdauthor and spumux 0.7.2 (dvdauthor.exe, spumux.exe) — put the DVD together and add the menu buttons.
+  Source: https://github.com/ldo/dvdauthor (tag 0.7.2)
+  Our Windows changes and build script: https://github.com/ReelForge-stream/DVDForge/tree/main/build/dvdauthor
+  Statically linked with zlib, libpng, libxml2 and FreeType (their own permissive licences).
+  Licence: dvdauthor-COPYING.txt (GPL version 2 or later)
+
+Burning uses Windows' own disc engine (IMAPI2); nothing else is installed.
