@@ -383,26 +383,54 @@ public partial class MainWindow : Window
         if (!CheckReady() || Drives.SelectedItem is not Drive drive) return;
         var check = await CheckDiscAsync(drive, ask: false);
         if (check is null) return;
+        string title = Title_; // read the window on the UI thread only
 
         await RunJobAsync("Burning your DVD", 0.82, async (disc, work, ct, report) =>
         {
+            string iso = Path.Combine(work, "disc.iso");
+            await Task.Run(() => DvdImage.Write(disc, iso, title, new Progress<double>(f => report(f * 0.1, "Making the disc image", "")), ct), ct);
+
             // The disc may have been swapped during an hour of converting: look again, and ask if it's not right.
-            while (true)
+            if (await CheckDiscAsync(drive, ask: true) is null)
             {
-                var state = await CheckDiscAsync(drive, ask: true);
-                if (state is not null) break;
-                // they gave up on burning: keep the work as an ISO instead
-                var save = new SaveFileDialog { Title = "Save the DVD as an ISO instead?", FileName = SafeFile(Title_) + ".iso", Filter = "Disc image|*.iso" };
-                if (save.ShowDialog(this) != true) throw new OperationCanceledException();
-                await Task.Run(() => DvdImage.Write(disc, save.FileName, Title_, new Progress<double>(f => report(f, "Saving the ISO", "")), ct), ct);
-                Done($"Saved {Path.GetFileName(save.FileName)}. Burn it later with Windows (right-click → Burn disc image).");
+                await KeepIsoAsync(iso, title, "Save the DVD as an ISO instead?", null);
                 return;
             }
-            string iso = Path.Combine(work, "disc.iso");
-            await Task.Run(() => DvdImage.Write(disc, iso, Title_, new Progress<double>(f => report(f * 0.1, "Making the disc image", "")), ct), ct);
-            await DiscBurner.BurnAsync(drive, iso, new Progress<(double Fraction, string Detail)>(p => report(0.1 + p.Fraction * 0.9, "Burning", p.Detail)), ct);
+            try
+            {
+                await DiscBurner.BurnAsync(drive, iso, new Progress<(double Fraction, string Detail)>(p => report(0.1 + p.Fraction * 0.9, "Burning", p.Detail)), ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Don't throw away all that converting: offer the finished DVD as an ISO to burn again later.
+                await KeepIsoAsync(iso, title, "Burning didn't work — save the DVD as an ISO?", ex.Message);
+                return;
+            }
             Done("Your DVD is ready! It's been ejected — pop it in any DVD player.");
         });
+    }
+
+    /// <summary>Offers to keep a finished disc image after burning was skipped or failed.</summary>
+    async Task KeepIsoAsync(string iso, string title, string dialogTitle, string? problem)
+    {
+        if (problem != null &&
+            MessageBox.Show(this, $"Burning didn't work:\n\n{problem}\n\nYour DVD is converted and ready, though. Save it as an ISO so you can burn it again without converting?",
+                "DVDForge", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            throw new OperationCanceledException();
+        var save = new SaveFileDialog { Title = dialogTitle, FileName = SafeFile(title) + ".iso", Filter = "Disc image|*.iso" };
+        if (save.ShowDialog(this) != true) throw new OperationCanceledException();
+        BusyStep.Text = "Saving the ISO";
+        BusyDetail.Text = Path.GetFileName(save.FileName);
+        string to = save.FileName;
+        await Task.Run(() =>
+        {
+            if (File.Exists(to)) File.Delete(to);
+            if (string.Equals(Path.GetPathRoot(Path.GetFullPath(iso)), Path.GetPathRoot(Path.GetFullPath(to)), StringComparison.OrdinalIgnoreCase))
+                File.Move(iso, to);
+            else
+                File.Copy(iso, to);
+        });
+        Done($"Saved {Path.GetFileName(to)}. Burn it later with Windows (right-click → Burn disc image), or play it in VLC.");
     }
 
     /// <summary>Makes sure there's a blank DVD big enough. Returns null if there isn't (after telling them).</summary>
@@ -437,10 +465,15 @@ public partial class MainWindow : Window
         if (!CheckReady()) return;
         var dlg = new SaveFileDialog { Title = "Save the DVD as an ISO", FileName = SafeFile(Title_) + ".iso", Filter = "Disc image|*.iso" };
         if (dlg.ShowDialog(this) != true) return;
-        string path = dlg.FileName;
+        await SaveIsoAsync(dlg.FileName);
+    }
+
+    internal async Task SaveIsoAsync(string path)
+    {
+        string title = Title_; // read the window on the UI thread only
         await RunJobAsync("Making your ISO", 0.95, async (disc, work, ct, report) =>
         {
-            await Task.Run(() => DvdImage.Write(disc, path, Title_, new Progress<double>(f => report(f, "Saving the ISO", Path.GetFileName(path))), ct), ct);
+            await Task.Run(() => DvdImage.Write(disc, path, title, new Progress<double>(f => report(f, "Saving the ISO", Path.GetFileName(path))), ct), ct);
             Done($"Saved {Path.GetFileName(path)}.\n\nBurn it with Windows (right-click → Burn disc image), or play it in VLC.");
         });
     }
@@ -531,6 +564,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             TaskbarItemInfo.ProgressState = TaskbarItemProgressState.Error;
+            if (Quiet) { Notes.Add("ERROR " + ex); return; }
             MessageBox.Show(this, ex.Message, "DVDForge — that didn't work", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -550,6 +584,7 @@ public partial class MainWindow : Window
         Busy.Visibility = Visibility.Collapsed;
         TaskbarItemInfo.ProgressState = TaskbarItemProgressState.None;
         FlashWindow();
+        if (Quiet) { Notes.Add("DONE " + message); return; }
         MessageBox.Show(this, message, "DVDForge — done", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -621,6 +656,10 @@ public partial class MainWindow : Window
 
     // ---------- for the smoke test ----------
 
+    /// <summary>Smoke test: no message boxes; what they'd have said goes in <see cref="Notes"/>.</summary>
+    internal bool Quiet { get; set; }
+    internal List<string> Notes { get; } = [];
+
     internal async Task SmokeSettleAsync()
     {
         var all = Task.WhenAll(pending.Append(drivesTask));
@@ -633,7 +672,7 @@ public partial class MainWindow : Window
     internal string SmokeReport()
     {
         var plan = Plan();
-        return string.Join("\n",
+        return string.Join("\n", [
             "OK",
             $"tools missing: {string.Join(",", tools.Missing())}",
             $"videos: {items.Count}",
@@ -641,6 +680,7 @@ public partial class MainWindow : Window
             $"thumbs: {items.Count(i => i.Thumb != null)}",
             $"plan: {plan.Size} {Planner.Length(plan.TotalLength)} {plan.VideoKbps} kbps {plan.Quality}",
             $"preview: {(Preview.Source != null ? "drawn" : "none")}",
-            $"drives: {(Drives.ItemsSource as IReadOnlyList<Drive>)?.Count ?? 0} — {DriveStatus.Text}");
+            $"drives: {(Drives.ItemsSource as IReadOnlyList<Drive>)?.Count ?? 0} — {DriveStatus.Text}",
+            .. Notes]);
     }
 }
