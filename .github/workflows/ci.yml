@@ -110,7 +110,9 @@ jobs:
           Copy-Item tools\*.exe publish\tools\
           Copy-Item tools\ffmpeg-LICENSE.txt, tools\dvdauthor-COPYING.txt, installer\THIRD-PARTY.txt publish\licenses\
 
-      - name: Smoke test (open the window, add videos, draw the menu)
+      - name: Smoke test (open the window, add videos, draw the menu, save the DVD as an ISO)
+        env:
+          DVDFORGE_SMOKE_ISO: ${{ github.workspace }}\smoke\dvd.iso
         run: |
           New-Item -ItemType Directory smoke | Out-Null
           & tools\ffmpeg.exe -hide_banner -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=25:duration=20 -f lavfi -i sine=duration=20 -c:v libx264 -c:a aac -shortest smoke\the.lego.movie.2014.1080p.mp4
@@ -123,9 +125,13 @@ jobs:
           Get-Content smoke\window.log
           if ($p.ExitCode -ne 0) { throw "Smoke test failed ($($p.ExitCode))" }
           $log = Get-Content smoke\window.log -Raw
-          foreach ($want in 'videos: 3', 'thumbs: 3', 'preview: drawn', 'tools missing: \n') {
+          foreach ($want in 'videos: 3', 'thumbs: 3', 'preview: drawn', 'tools missing: \n', 'DONE Saved dvd\.iso') {
             if ($log -notmatch $want) { throw "Smoke log is missing '$want'" }
           }
+          if ($log -match 'ERROR') { throw "The ISO save reported an error" }
+          $iso = Get-Item smoke\dvd.iso
+          Write-Host "ISO: $($iso.Length) bytes"
+          if ($iso.Length -lt 5MB) { throw "The ISO is too small" }
 
       - uses: actions/upload-artifact@v4
         if: always()

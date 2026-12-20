@@ -30,6 +30,12 @@ public partial class App : Application
                 w.Show();
                 await w.AddFilesAsync(e.Args.Skip(2).ToArray());
                 await w.SmokeSettleAsync();
+                // DVDFORGE_SMOKE_ISO=path also makes the whole DVD and saves it as an ISO, the way the buttons do
+                if (Environment.GetEnvironmentVariable("DVDFORGE_SMOKE_ISO") is { Length: > 0 } iso)
+                {
+                    w.Quiet = true;
+                    await w.SaveIsoAsync(iso);
+                }
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var root = (FrameworkElement)w.Content;
                 var bmp = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
