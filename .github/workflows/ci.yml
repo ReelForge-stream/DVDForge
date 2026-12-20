@@ -71,9 +71,16 @@ jobs:
           name: dvdauthor-win64
           path: tools
       - name: Get ffmpeg for Windows
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-gpl-7.1.zip"
-          Invoke-WebRequest $url -OutFile ffmpeg.zip
+          # the newest stable release build (ffmpeg-nX.Y-latest-win64-gpl-X.Y.zip), not the nightly
+          $assets = gh release view latest -R BtbN/FFmpeg-Builds --json assets --jq '.assets[].name'
+          $zip = $assets | Where-Object { $_ -match '^ffmpeg-n(\d+)\.(\d+)-latest-win64-gpl-[\d.]+\.zip$' } |
+            Sort-Object { [version]($_ -replace '^ffmpeg-n([\d.]+)-.*$', '$1') } | Select-Object -Last 1
+          if (-not $zip) { throw "No ffmpeg win64 GPL build found: $assets" }
+          Write-Host "Using $zip"
+          gh release download latest -R BtbN/FFmpeg-Builds -p $zip -O ffmpeg.zip
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-zip
           $bin = (Get-ChildItem ffmpeg-zip -Recurse -Filter ffmpeg.exe | Select-Object -First 1).DirectoryName
           Copy-Item "$bin\ffmpeg.exe", "$bin\ffprobe.exe" tools\
