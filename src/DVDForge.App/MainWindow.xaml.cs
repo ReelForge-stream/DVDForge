@@ -28,7 +28,8 @@ public partial class MainWindow : Window
     readonly Tools tools = Tools.Find();
     readonly ObservableCollection<VideoItem> items = [];
     readonly string cache = Path.Combine(Path.GetTempPath(), "DVDForge", "cache");
-    readonly DispatcherTimer previewTimer;
+    // made before InitializeComponent: the title box's first TextChanged fires while the window is still loading
+    readonly DispatcherTimer previewTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
     readonly List<Task> pending = [];
     CancellationTokenSource? job;
     DiscState? discState;
@@ -43,10 +44,8 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(cache);
         List.ItemsSource = items;
         items.CollectionChanged += OnItemsChanged;
-        previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         previewTimer.Tick += (_, _) => { previewTimer.Stop(); previewTask = RenderPreviewAsync(); };
         TaskbarItemInfo = new TaskbarItemInfo();
-        FillBar.SizeChanged += (_, _) => { };
         ((FrameworkElement)FillBar.Parent).SizeChanged += (_, _) => UpdatePlan();
 
         var missing = tools.Missing();
